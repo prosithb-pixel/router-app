@@ -1,0 +1,53 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+
+      - name: Generate base Flutter project and copy files
+        run: |
+          mkdir -p /tmp/app_src
+          cp pubspec.yaml /tmp/app_src/
+          cp lib/main.dart /tmp/app_src/
+          cp android/app/src/main/AndroidManifest.xml /tmp/app_src/
+
+          flutter create --project-name mango_router_app --org com.mangoteleservices /tmp/build_app
+
+          cp /tmp/app_src/pubspec.yaml /tmp/build_app/pubspec.yaml
+          cp /tmp/app_src/main.dart /tmp/build_app/lib/main.dart
+          cp /tmp/app_src/AndroidManifest.xml /tmp/build_app/android/app/src/main/AndroidManifest.xml
+
+      - name: Build APK
+        working-directory: /tmp/build_app
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mango-router-remote-apk
+          path: /tmp/build_app/build/app/outputs/flutter-apk/app-release.apk
+
+
